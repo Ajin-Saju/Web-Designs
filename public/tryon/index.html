@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Virtual Try-On Studio</title>
+  
+  <!-- Premium Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Import Maps for Modern ES Modules (Three.js and loaders) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+        "fflate": "https://unpkg.com/fflate@0.8.2/lib/browser.module.js"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at center, #111424 0%, #060913 100%);
+      --accent-color: #d2ff00; /* Neon Lime / Match the main page */
+      --accent-glow: rgba(210, 255, 0, 0.4);
+      --glass-bg: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      font-family: 'Outfit', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Layout */
+    .app-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    #canvas-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* UI Overlay Elements */
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    header {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      box-shadow: 0 0 10px var(--accent-color);
+    }
+
+    .logo-text {
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* Sidebar - Garment Selection */
+    .sidebar {
+      position: absolute;
+      left: 24px;
+      top: 90px;
+      bottom: 24px;
+      width: 360px;
+      z-index: 10;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .garments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .garments-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .garments-list::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+    }
+
+    .garment-card {
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(255,255,255,0.01);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .garment-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .garment-card.active {
+      background: rgba(210, 255, 0, 0.05);
+      border-color: var(--accent-color);
+      box-shadow: 0 0 15px rgba(210, 255, 0, 0.1);
+    }
+
+    .garment-thumb {
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+
+    .garment-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .garment-info {
+      flex: 1;
+    }
+
+    .garment-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .garment-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Alignment Adjuster Panel */
+    .controls-panel {
+      position: absolute;
+      right: 24px;
+      top: 24px;
+      bottom: 24px;
+      width: 320px;
+      z-index: 10;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-label-wrapper {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .control-value {
+      color: var(--accent-color);
+      font-weight: 600;
+    }
+
+    .slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.1);
+      outline: none;
+    }
+
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      box-shadow: 0 0 8px var(--accent-color);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 99px;
+      border: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-color);
+      box-shadow: 0 0 25px var(--accent-glow);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: rgba(255,255,255,0.25);
+    }
+
+    /* Loader Screen */
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      background: #060913;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      transition: opacity 0.8s ease;
+    }
+
+    .loader-spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(255,255,255,0.05);
+      border-top-color: var(--accent-color);
+      border-radius: 50%;
+      animation: spin 1s infinite linear;
+    }
+
+    .loader-text {
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Bottom Info overlay */
+    .instruction-badge {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
+
+    .instruction-badge span {
+      color: var(--accent-color);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loader" class="loader-overlay">
+    <div class="loader-spinner"></div>
+    <div class="loader-text">Loading 3D Studio Environment...</div>
+  </div>
+
+  <!-- Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- App UI Layout -->
+  <div class="app-container">
+    
+    <!-- Title / Brand -->
+    <header class="interactive">
+      <div class="logo-container">
+        <div class="logo-dot"></div>
+        <div class="logo-text">3D Try-On Studio</div>
+      </div>
+    </header>
+
+    <!-- Sidebar: Garment Choice -->
+    <div class="sidebar glass-panel interactive">
+      <div>
+        <div class="section-title">Fitting Library</div>
+        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+          Select a 3D garment from the repository. It will load onto the mannequin model.
+        </p>
+      </div>
+
+      <div class="garments-list" id="garments-container">
+        <!-- Cards will be populated here -->
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button id="load-btn" class="btn btn-primary" disabled>Fit Garment</button>
+        <button id="reset-btn" class="btn btn-outline">Reset Model</button>
+      </div>
+    </div>
+
+    <!-- Controls Panel: Precision Fitting Adjustments -->
+    <div class="controls-panel glass-panel interactive">
+      <div>
+        <div class="section-title">Fit & Align Model</div>
+        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+          Adjust the 3D dress alignment values to fit the mannequin body posture perfectly.
+        </p>
+      </div>
+
+      <!-- Translate X -->
+      <div class="control-group">
+        <div class="control-label-wrapper">
+          <span>Translate X (Horizontal)</span>
+          <span class="control-value" id="val-tx">0.00</span>
+        </div>
+        <input type="range" id="slider-tx" class="slider" min="-2" max="2" step="0.01" value="0">
+      </div>
+
+      <!-- Translate Y -->
+      <div class="control-group">
+        <div class="control-label-wrapper">
+          <span>Translate Y (Vertical)</span>
+          <span class="control-value" id="val-ty">0.00</span>
+        </div>
+        <input type="range" id="slider-ty" class="slider" min="-3" max="3" step="0.01" value="0">
+      </div>
+
+      <!-- Translate Z -->
+      <div class="control-group">
+        <div class="control-label-wrapper">
+          <span>Translate Z (Depth)</span>
+          <span class="control-value" id="val-tz">0.00</span>
+        </div>
+        <input type="range" id="slider-tz" class="slider" min="-2" max="2" step="0.01" value="0">
+      </div>
+
+      <!-- Rotate Y -->
+      <div class="control-group">
+        <div class="control-label-wrapper">
+          <span>Rotation Y (Yaw)</span>
+          <span class="control-value" id="val-ry">0.00°</span>
+        </div>
+        <input type="range" id="slider-ry" class="slider" min="-180" max="180" step="1" value="0">
+      </div>
+
+      <!-- Scale -->
+      <div class="control-group">
+        <div class="control-label-wrapper">
+          <span>Scale Factor</span>
+          <span class="control-value" id="val-s">1.00x</span>
+        </div>
+        <input type="range" id="slider-s" class="slider" min="0.5" max="2.5" step="0.01" value="1">
+      </div>
+
+      <!-- Info/Controls Reset -->
+      <button id="reset-controls-btn" class="btn btn-outline" style="margin-top: 10px; padding: 10px;">
+        Reset Adjustments
+      </button>
+    </div>
+
+    <!-- Center Instructional Badge -->
+    <div class="instruction-badge">
+      Drag mouse to <span>Rotate Camera</span> | Scroll to <span>Zoom</span> | Right click drag to <span>Pan</span>
+    </div>
+
+  </div>
+
+  <!-- Main Three.js Runtime Logic -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { APP } from './js/app.js';
+
+    // 1. Definition of Garments from Root Folder
+    const garments = [
+      {
+        id: 'vintage-asian',
+        name: 'Vintage Asian Dress',
+        desc: 'Traditional silk dress with detailed embroidered belt.',
+        path: './models/Vintage Asian Dress Belt.glb',
+        thumb: '../img/vintage_dress.png',
+        defaultScale: 1.0,
+        defaultY: 0.0
+      },
+      {
+        id: 'hogwarts-uniform',
+        name: 'Hogwarts Uniform',
+        desc: 'Boys Gryffindor attire with robe, sweater, and tie.',
+        path: './models/Boys Hogwarts Uniform Harry Potter Gryffindor.glb',
+        thumb: '../img/hogwarts_uniform.png',
+        defaultScale: 1.0,
+        defaultY: 0.0
+      },
+      {
+        id: 'combi-short',
+        name: 'Combi Short Dress',
+        desc: 'Women\'s chic one-piece short combi dress design.',
+        path: './models/Dress Womens Combi Short.glb',
+        thumb: '../img/combi_short.png',
+        defaultScale: 1.0,
+        defaultY: 0.0
+      },
+      {
+        id: 'school-uniform',
+        name: 'School Uniform',
+        desc: 'Classic female student outfit vest, shirt & pleated skirt.',
+        path: './models/Female School Uniform.glb',
+        thumb: '../img/school_uniform.png',
+        defaultScale: 1.0,
+        defaultY: 0.0
+      }
+    ];
+
+    let selectedGarment = null;
+    let loadedGarmentMesh = null;
+    let player = null;
+    let scene = null;
+    let controls = null;
+
+    // Dom elements
+    const garmentsContainer = document.getElementById('garments-container');
+    const loadBtn = document.getElementById('load-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const loaderScreen = document.getElementById('loader');
+    
+    // Sliders
+    const sliderTx = document.getElementById('slider-tx');
+    const sliderTy = document.getElementById('slider-ty');
+    const sliderTz = document.getElementById('slider-tz');
+    const sliderRy = document.getElementById('slider-ry');
+    const sliderS  = document.getElementById('slider-s');
+
+    // Slider Values
+    const valTx = document.getElementById('val-tx');
+    const valTy = document.getElementById('val-ty');
+    const valTz = document.getElementById('val-tz');
+    const valRy = document.getElementById('val-ry');
+    const valS  = document.getElementById('val-s');
+
+    // 2. Populate Sidebar Cards
+    garments.forEach((garment) => {
+      const card = document.createElement('div');
+      card.className = 'garment-card';
+      card.dataset.id = garment.id;
+      card.innerHTML = `
+        <div class="garment-thumb">
+          <img src="${garment.thumb}" alt="${garment.name}">
+        </div>
+        <div class="garment-info">
+          <div class="garment-name">${garment.name}</div>
+          <div class="garment-desc">${garment.desc}</div>
+        </div>
+      `;
+      card.addEventListener('click', () => selectGarment(garment, card));
+      garmentsContainer.appendChild(card);
+    });
+
+    function selectGarment(garment, cardElement) {
+      selectedGarment = garment;
+      
+      // Toggle CSS active class
+      document.querySelectorAll('.garment-card').forEach(c => c.classList.remove('active'));
+      cardElement.classList.add('active');
+
+      loadBtn.disabled = false;
+      loadBtn.innerText = `Fit ${garment.name}`;
+    }
+
+    // 3. Load App.json (Main Base Scene with Mannequin)
+    const appLoader = new THREE.FileLoader();
+    appLoader.load('app.json', function (jsonText) {
+      const json = JSON.parse(jsonText);
+      
+      player = new APP.Player();
+      player.load(json);
+      player.setSize(window.innerWidth, window.innerHeight);
+      player.play();
+
+      const canvasContainer = document.getElementById('canvas-container');
+      canvasContainer.appendChild(player.dom);
+
+      // Access scene object from our newly added getter
+      scene = player.getScene();
+      const camera = player.getCamera();
+
+      // Configure/Add OrbitControls for premium inspection
+      const rendererElement = player.dom.querySelector('canvas');
+      controls = new OrbitControls(camera, rendererElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.minDistance = 1;
+      controls.maxDistance = 10;
+      controls.target.set(0, 1, 0); // focus on chest height
+
+      // Animate OrbitControls
+      const animateLoop = () => {
+        requestAnimationFrame(animateLoop);
+        controls.update();
+      };
+      animateLoop();
+
+      // Hide Loader Screen once initialized
+      setTimeout(() => {
+        loaderScreen.style.opacity = '0';
+        setTimeout(() => loaderScreen.style.display = 'none', 800);
+      }, 500);
+
+      window.addEventListener('resize', onWindowResize);
+    });
+
+    function onWindowResize() {
+      if (player) {
+        player.setSize(window.innerWidth, window.innerHeight);
+      }
+    }
+
+    // 4. Fitting & Loading Garment Logic
+    const gltfLoader = new GLTFLoader();
+
+    loadBtn.addEventListener('click', () => {
+      if (!selectedGarment || !scene) return;
+
+      loadBtn.disabled = true;
+      loadBtn.innerText = 'Downloading Mesh...';
+
+      // Remove previously loaded garment
+      removeCurrentGarment();
+
+      // Load new GLTF
+      gltfLoader.load(
+        selectedGarment.path,
+        (gltf) => {
+          loadedGarmentMesh = gltf.scene;
+
+          // Double check materials and shaders for premium finish
+          loadedGarmentMesh.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+              if (child.material) {
+                child.material.roughness = 0.6;
+                child.material.metalness = 0.1;
+                child.material.side = THREE.DoubleSide;
+              }
+            }
+          });
+
+          // Set default positions and scale values
+          resetSliders();
+          applyTransformations();
+
+          scene.add(loadedGarmentMesh);
+          
+          loadBtn.disabled = false;
+          loadBtn.innerText = `Re-Fit ${selectedGarment.name}`;
+        },
+        (xhr) => {
+          const percent = Math.round((xhr.loaded / xhr.total) * 100);
+          loadBtn.innerText = `Fitting (${percent}%)`;
+        },
+        (error) => {
+          console.error(error);
+          alert('Failed to load clothing model mesh.');
+          loadBtn.disabled = false;
+          loadBtn.innerText = `Fit ${selectedGarment.name}`;
+        }
+      );
+    });
+
+    function removeCurrentGarment() {
+      if (loadedGarmentMesh && scene) {
+        scene.remove(loadedGarmentMesh);
+        loadedGarmentMesh = null;
+      }
+    }
+
+    resetBtn.addEventListener('click', () => {
+      removeCurrentGarment();
+      resetSliders();
+      selectedGarment = null;
+      document.querySelectorAll('.garment-card').forEach(c => c.classList.remove('active'));
+      loadBtn.disabled = true;
+      loadBtn.innerText = 'Fit Garment';
+    });
+
+    // 5. Adjustments and Sliders Integration
+    function resetSliders() {
+      sliderTx.value = 0;
+      sliderTy.value = 0;
+      sliderTz.value = 0;
+      sliderRy.value = 0;
+      sliderS.value = 1.0;
+      updateSliderUI();
+    }
+
+    function updateSliderUI() {
+      valTx.innerText = parseFloat(sliderTx.value).toFixed(2);
+      valTy.innerText = parseFloat(sliderTy.value).toFixed(2);
+      valTz.innerText = parseFloat(sliderTz.value).toFixed(2);
+      valRy.innerText = parseInt(sliderRy.value) + '°';
+      valS.innerText = parseFloat(sliderS.value).toFixed(2) + 'x';
+    }
+
+    function applyTransformations() {
+      if (!loadedGarmentMesh) return;
+
+      const tx = parseFloat(sliderTx.value);
+      const ty = parseFloat(sliderTy.value);
+      const tz = parseFloat(sliderTz.value);
+      const ry = (parseInt(sliderRy.value) * Math.PI) / 180;
+      const s = parseFloat(sliderS.value);
+
+      loadedGarmentMesh.position.set(tx, ty, tz);
+      loadedGarmentMesh.rotation.y = ry;
+      loadedGarmentMesh.scale.set(s, s, s);
+    }
+
+    // Bind inputs to real-time events
+    const inputs = [sliderTx, sliderTy, sliderTz, sliderRy, sliderS];
+    inputs.forEach(input => {
+      input.addEventListener('input', () => {
+        updateSliderUI();
+        applyTransformations();
+      });
+    });
+
+    // Reset controls button
+    document.getElementById('reset-controls-btn').addEventListener('click', () => {
+      resetSliders();
+      applyTransformations();
+    });
+
+  </script>
+</body>
+</html>

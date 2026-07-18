@@ -1,0 +1,226 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,900;1,900&family=Inter:wght@300;400;500;700;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-background: #111112;
+  --color-primary: #D2FF00;
+  --color-secondary: #FFFFFF;
+  --color-accent: #D2FF00;
+  --color-surface: #1a1a1b;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-glass: rgba(255, 255, 255, 0.04);
+  --color-glass-border: rgba(255, 255, 255, 0.08);
+  --radius-glass: 4px;
+  --radius-glass-inner: 2px;
+  --font-display: 'Barlow Condensed', sans-serif;
+
+  --animate-ticker-left: ticker-left 28s linear infinite;
+  --animate-ticker-right: ticker-right 28s linear infinite;
+  --animate-pulse-glow: pulse-glow 3s ease-in-out infinite;
+  --animate-float-slow: float-slow 8s ease-in-out infinite;
+  --animate-float-medium: float-medium 6s ease-in-out infinite;
+  --animate-aurora-slow: aurora-slow 25s ease infinite alternate;
+  --animate-aurora-medium: aurora-medium 20s ease infinite alternate;
+  --animate-aurora-fast: aurora-fast 15s ease infinite alternate;
+
+  @keyframes ticker-left {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes ticker-right {
+    0%   { transform: translateX(-50%); }
+    100% { transform: translateX(0); }
+  }
+  @keyframes aurora-slow {
+    0%   { transform: translate(0px, 0px) scale(1); }
+    33%  { transform: translate(30px, -50px) scale(1.1); }
+    66%  { transform: translate(-20px, 20px) scale(0.95); }
+    100% { transform: translate(0px, 0px) scale(1); }
+  }
+  @keyframes aurora-medium {
+    0%   { transform: translate(0px, 0px) scale(1); }
+    50%  { transform: translate(-40px, 40px) scale(1.2); }
+    100% { transform: translate(0px, 0px) scale(1); }
+  }
+  @keyframes aurora-fast {
+    0%   { transform: translate(0px, 0px) scale(1); }
+    40%  { transform: translate(50px, 30px) scale(0.9); }
+    100% { transform: translate(0px, 0px) scale(1); }
+  }
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 0.15; transform: scale(1); }
+    50%       { opacity: 0.35; transform: scale(1.15); }
+  }
+  @keyframes float-slow {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50%       { transform: translateY(-15px) rotate(2deg); }
+  }
+  @keyframes float-medium {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50%       { transform: translateY(-10px) rotate(-3deg); }
+  }
+}
+
+/* ─── Base ─────────────────────────────────────────────── */
+:root {
+  color-scheme: dark;
+  --background: #111112;
+  --foreground: #F4F4F5;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  overflow-x: hidden;
+  font-family: 'Inter', sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* ─── Racing Display Font ───────────────────────────────── */
+.font-display {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+
+/* ─── Racing Card — Sharp Panel ─────────────────────────── */
+.race-card {
+  background: #1a1a1b;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  position: relative;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.race-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-left: 3px solid #D2FF00;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.race-card:hover::before {
+  opacity: 1;
+}
+.race-card:hover {
+  border-color: rgba(210, 255, 0, 0.2);
+  box-shadow: 0 0 30px rgba(210, 255, 0, 0.06);
+}
+
+/* ─── Neon Button ───────────────────────────────────────── */
+.btn-neon {
+  background: #D2FF00;
+  color: #111112;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: none;
+  padding: 12px 32px;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-neon:hover {
+  background: #e8ff4d;
+  box-shadow: 0 0 40px rgba(210, 255, 0, 0.35);
+}
+
+.btn-outline {
+  background: transparent;
+  color: #ffffff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  padding: 12px 32px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-outline:hover {
+  border-color: #D2FF00;
+  color: #D2FF00;
+  box-shadow: 0 0 20px rgba(210, 255, 0, 0.1);
+}
+
+/* ─── Glassmorphism (kept for VirtualTryOn) ─────────────── */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+.glass-card {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.glass-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(210, 255, 0, 0.2);
+  box-shadow: 0 10px 40px -10px rgba(210, 255, 0, 0.12);
+}
+.glass-input {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  color: white;
+  transition: all 0.3s ease;
+}
+.glass-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(210, 255, 0, 0.5);
+  box-shadow: 0 0 15px rgba(210, 255, 0, 0.1);
+}
+
+/* ─── Noise Overlay ─────────────────────────────────────── */
+.noise-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── Marquee ───────────────────────────────────────────── */
+.marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: ticker-left 28s linear infinite;
+}
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: ticker-right 28s linear infinite;
+}
+.marquee-track-left:hover,
+.marquee-track-right:hover {
+  animation-play-state: paused;
+}
+
+/* ─── Section divider ───────────────────────────────────── */
+.race-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(210,255,0,0.4) 40%, rgba(210,255,0,0.4) 60%, transparent 100%);
+}
+
+/* ─── Scrollbar ─────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #111112; }
+::-webkit-scrollbar-thumb { background: rgba(210, 255, 0, 0.2); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: rgba(210, 255, 0, 0.45); }
